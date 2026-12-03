@@ -2,6 +2,7 @@ import express from "express";
 import jwt from "jsonwebtoken"
 import prisma from "../prismaClient.js";
 import bcrypt from "bcryptjs";
+import { data } from "react-router-dom";
 
 
 const router = express.Router();
@@ -21,67 +22,152 @@ router.post('/signup', async (req, res) =>{
       password: hashedPassword,
       role,
     }
+
   })
+  console.log(data)
 
     res.status(201).json({ message: "Register route works", user: user });
 
 })
 
 
-router.post('/login', async (req, res)=>{
-  const {email, password} = req.body
+// router.post('/login', async (req, res)=>{
+//   const {email, password, role} = req.body
 
-  console.log(req.userId);
+//   console.log(req.userId);
 
-  const user = await prisma.user.findUnique({
-    where: {
-      email: email,
+//   const user = await prisma.user.findUnique({
+//     where: {
+//       email: email,
+//       role,
     
-    },
-});
+//     },
 
-  if (!user) {
-    return res.status(404).json({ message: "User not found" });
+    
+// });
+
+//   if (!user) {
+//     return res.status(404).json({ message: "User not found" });
+//   }
+
+//   if (user.role === 'GUEST') {
+//   return res.status(200).json({ message: 'Login successful', redirect: '/guest/dashboard' });
+//   return res.status(403).json({ message: 'Access denied' });
+// }
+
+// if (user.role === 'HOST') {
+//   return res.status(200).json({ message: 'Login successful', redirect: '/host/dashboard' });
+//   return res.status(403).json({ message: 'Access denied' });
+// }
+
+
+
+
+
+//   const isPasswordValid = bcrypt.compareSync(password, user.password);
+
+//   if (!isPasswordValid) {
+//     return res.status(401).json({ message: "Invalid password" });
+//   }
+
+// const token = jwt.sign({ id: user.id }, process.env.JWT_SECRET, {
+//     expiresIn: "1h",
+//   });
+
+
+
+//   return res.json({
+//     token: token,
+//     user: {
+//       email: user.email,
+//       role: user.role,
+//     }
+//   })
+
+
+
+  // });
+
+
+  router.post("/login", async (req, res) => {
+  const { email, password, role } = req.body ?? {};
+
+  // Reject empty inputs before querying the database.
+  if (
+    typeof email !== "string" ||
+    email.trim() === "" ||
+    typeof password !== "string" ||
+    password.trim() === ""
+  ) {
+    return res.status(400).json({
+      message: "Email and password are required.",
+    });
   }
 
-  if (user.role === 'GUEST') {
-  return res.status(200).json({ message: 'Login successful', redirect: '/guest/dashboard' });
-  return res.status(403).json({ message: 'Access denied' });
-}
-
-if (user.role === 'HOST') {
-  return res.status(200).json({ message: 'Login successful', redirect: '/host/dashboard' });
-  return res.status(403).json({ message: 'Access denied' });
-}
-
-
-
-
-
-  const isPasswordValid = bcrypt.compareSync(password, user.password);
-
-  if (!isPasswordValid) {
-    return res.status(401).json({ message: "Invalid password" });
+  if (role !== "GUEST" && role !== "HOST") {
+    return res.status(400).json({
+      message: "Select Guest or Host.",
+    });
   }
 
-const token = jwt.sign({ id: user.id }, process.env.JWT_SECRET, {
-    expiresIn: "1h",
-  });
+  try {
+    const user = await prisma.user.findUnique({
+      where: {
+        email: email.trim(),
+      },
+    });
 
-
-
-  return res.json({
-    token: token,
-    user: {
-      email: user.email,
-      role: user.role,
+    if (!user) {
+      return res.status(401).json({
+        message: "Invalid email or password.",
+      });
     }
-  })
 
+    // Check the password before granting access.
+    const isPasswordValid = await bcrypt.compare(
+      password,
+      user.password
+    );
 
+    if (!isPasswordValid) {
+      return res.status(401).json({
+        message: "Invalid email or password.",
+      });
+    }
 
-  });
+    // Compare the database role with the form selection.
+    if (user.role !== role) {
+      return res.status(403).json({
+        message: "Your account is not registered for that role.",
+      });
+    }
 
+    const token = jwt.sign(
+      { id: user.id },
+      process.env.JWT_SECRET,
+      { expiresIn: "1h" }
+    );
+
+    return res.status(200).json({
+      message: "Login successful",
+      token,
+      redirect:
+        user.role === "HOST"
+          ? "/host/dashboard"
+          : "/guest/dashboard",
+      user: {
+        email: user.email,
+        role: user.role,
+      },
+    });
+  } catch (error) {
+    console.error(error);
+
+    return res.status(500).json({
+      message: "Unable to log in.",
+    });
+  }
+});
   
 
 
