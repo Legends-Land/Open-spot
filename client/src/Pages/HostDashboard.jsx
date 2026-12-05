@@ -32,7 +32,7 @@ const HostDashboard = () => {
 
   const handleSubmit = async (e) => {
     try {
-      const response = await axios.post("http://localhost:3002/hostdashboard",host)
+      const response = await axios.post("http://localhost:3002/host",host)
     } catch (err) {
       console.error ("Full Error")
     }
