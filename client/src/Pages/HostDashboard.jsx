@@ -20,23 +20,44 @@ import "../styles/HamburgerMenu.css"
 
 const HostDashboard = () => {
   const [host, setHost] = useState({
-    fistName:"",
+    firstName:"",
     lastName: ""
   })
 
   const handleEvent = (e) =>{
-    setHost({...host, [e.target.name]: e.target.host})
+    setHost({...host, [e.target.name]: e.target.value})
     console.log("Name", e.target.name)
     console.log("Value", e.target.value)
   }
 
   const handleSubmit = async (e) => {
-    try {
-      const response = await axios.post("http://localhost:3002/host",host)
-    } catch (err) {
-      console.error ("Full Error")
-    }
+  e.preventDefault();
+  console.log("Submit handler started");
+  console.log("Host being sent:", host);
+
+  try {
+    const token = localStorage.getItem("token");
+
+    const response = await axios.post(
+      "http://localhost:3002/host",
+      host,
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      }
+    );
+
+
+    console.log("Host created:", response.data);
+        
+  } catch (err) {
+    console.error(
+      "Creating Host failed:",
+      err.response?.data || err.message
+    );
   }
+};
 
   // useEffect(()=> {
   //   axios.get( `${VITE_SERVER_URL}/host`)
@@ -51,29 +72,25 @@ const HostDashboard = () => {
       <HostHamburgerMenu/>
       <HostSideBar/>
       </div>
-      <form>
-        <input
-        type=""
-        name="firstName"
-        onChange={handleEvent}
-        placeholder="First Name"
-        ></input>
+      <form onSubmit={handleSubmit}>
+  <input
+    type="text"
+    name="firstName"
+    onChange={handleEvent}
+    placeholder="First Name"
+  />
 
-        <input
-        type=""
-        name="lastName"
-        onChange={handleEvent}
-        placeholder="Last Name"
-        ></input>
+  <input
+    type="text"
+    name="lastName"
+    onChange={handleEvent}
+    placeholder="Last Name"
+  />
 
-        <button
-        onClick={handleSubmit}
-        >
-          Submit
-        </button>
-
-
-      </form>
+  <button type="submit">
+    Submit
+  </button>
+</form>
   
 
 
