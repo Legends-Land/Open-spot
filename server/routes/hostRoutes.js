@@ -1,34 +1,35 @@
 import express from "express";
+import verifyToken from "../middleware/authMiddleware.js";
 // import prisma
 //  from "../prismaClient";
 
  const router = express.Router();
 
- const host = [
-   {
-     id: 1,
-     firstName: "Mike",
-     lastName: "Johnson",
-     email: "mike@gmail.com",
-     role: "admin",
-   },
+//  const host = [
+//    {
+//      id: 1,
+//      firstName: "Mike",
+//      lastName: "Johnson",
+//      email: "mike@gmail.com",
+//      role: "admin",
+//    },
    
-   {
-     id: 2,
-     firstName: "Matt",
-     lastName: "Milton",
-     email: "matt@gmail.com",
-     role: "guest",
-   },
+//    {
+//      id: 2,
+//      firstName: "Matt",
+//      lastName: "Milton",
+//      email: "matt@gmail.com",
+//      role: "guest",
+//    },
    
-   {
-     id: 3,
-     firstName: "Jim",
-     lastName: "Jones",
-     email: "jim@gmail.com",
-     role: "host",
-   },
- ]
+//    {
+//      id: 3,
+//      firstName: "Jim",
+//      lastName: "Jones",
+//      email: "jim@gmail.com",
+//      role: "host",
+//    },
+//  ]
 
 //  router.get ('/' , async  (req, res)=>{
 //  const vehicles = await prisma.vehicles.findMany({
@@ -44,8 +45,8 @@ import express from "express";
 //   res.json(host)
 // })
 
-router.post ('/', async (req, res) =>{
-  const {firstName, lastName} = req.body
+router.post("/", verifyToken, async (req, res) => {
+  const { firstName, lastName } = req.body;
 
 try {
   const host = await prisma.host.create({
@@ -53,6 +54,7 @@ try {
     data:{
       firstName,
       lastName,
+      userId: req.userId
     }
 
   })
