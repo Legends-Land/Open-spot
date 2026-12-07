@@ -17,7 +17,7 @@ app.use(cors({
   // origin: "http://localhost:5176", //vite front end
   methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
   credentials: true,
-   allowedHeaders: ["Content-Type", "Authorization","Access-Control-Allow-Origin"]
+   allowedHeaders: ["Content-Type", "Authorization"]
 })); 
 
 
@@ -43,5 +43,6 @@ app.get('/here', (req, res) =>{
 
 app.listen(PORT, ()=>{
   console.log(`${PORT} is running legend`)
+  console.log("Allowed frontend:", process.env.CLIENT_URL);
 })
 
