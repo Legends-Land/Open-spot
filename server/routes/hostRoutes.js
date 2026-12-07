@@ -1,6 +1,6 @@
 import express from "express";
 import verifyToken from "../middleware/authMiddleware.js";
-// import prisma
+import prisma from "../prismaClient.js";
 //  from "../prismaClient";
 
  const router = express.Router();
@@ -46,6 +46,9 @@ import verifyToken from "../middleware/authMiddleware.js";
 // })
 
 router.post("/", verifyToken, async (req, res) => {
+  console.log("Host route reached");
+console.log("Body received:", req.body);
+console.log("Verified user ID:", req.userId);
   const { firstName, lastName } = req.body;
 
 try {
@@ -57,15 +60,19 @@ try {
       userId: req.userId
     }
 
-  })
+  });
 
   res.status(201).json({ host});
 
-} catch (err) {
 
+}catch (err) {
+  console.error("Prisma host creation failed:", err);
+
+  return res.status(500).json({
+    message: "Unable to create host.",
+  });
 
 }
-
 });
 
 export default router;
