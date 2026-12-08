@@ -12,7 +12,7 @@ const verifyToken = (req, res, next) => {
   } 
 //Grabbing token from header
 // Bear aahfHIUhonfahuHOIhjfahoh49aadfa84afa984faf841
-  const token = authHeader.split("")[1];
+  const token = authHeader.split(" ")[1];
 
   if(!token) {
     return res.status(401).json ({message: "Token Missing"});
