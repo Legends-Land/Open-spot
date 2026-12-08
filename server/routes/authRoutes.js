@@ -3,6 +3,7 @@ import jwt from "jsonwebtoken"
 import prisma from "../prismaClient.js";
 import bcrypt from "bcryptjs";
 import { data } from "react-router-dom";
+import { hasSubscribers } from "node:diagnostics_channel";
 
 
 const router = express.Router();
@@ -10,25 +11,85 @@ const router = express.Router();
 
 
 router.post('/signup', async (req, res) =>{
+  //Destructuring my req body and pulling the values I want. 
+  //?? is a nullish operator  and 
+  const {firstname, lastname, email, password, role} = req.body ?? {};
 
-  const {email, password, role} = req.body
-  
-  //Hashing password from the req body
-  const hashedPassword = bcrypt.hashSync(password, 10);
+  //checking inputs and required fields
 
-  const user = await prisma.user.create({
-    data: {
-      email: email,
-      password: hashedPassword,
-      role,
+  const requiredFields = [firstname, lastname, email, password];
+
+  if (
+    requiredFields.some (
+      (value) => typeof value !== "string" || value.trim ()===""
+    )
+  ) {
+    return res.status(400).json({
+      message: "First name, Last name and Password are required.",
+    });
+  } 
+
+    if (role !== "HOST" && role !== "GUEST"){
+      return res.status(400).json,({
+        message: "Please select a role.",
+      });
     }
 
-  })
-  console.log(data)
+    try {
+      const hasedPassword = await bcrypt.hash(password, 10);
 
-    res.status(201).json({ message: "Register route works", user: user });
+      const user = await prisma.$transaction(async(database)=>{
+        const newUser = await database.user.create ({
+          data: {
+            email: email/trim(),
+            password: hasedPassword,
+            role,
+          }
+        });
 
-})
+        if (role === "HOST") {
+          await database.host.create ({
+            data: {
+              firstName: firstName.trim().
+              lastname: lastname.trim().
+              userId: newUser.id,
+            },
+          });
+        } else {
+          await database.guest.create ({
+            data: {
+              firstName: firstName.trim().
+              lastname: lastname.trim().
+              userId: newUser.id,
+              
+            },
+          });
+        }
+
+        return newUser:
+      }
+    }
+
+});
+
+//   const {email, password, role, firstname, lastname} = req.body
+  
+//   //Hashing password from the req body
+//   const hashedPassword = bcrypt.hashSync(password, 10);
+
+//   const user = await prisma.user.create({
+//     data: {
+//       email: email,
+//       password: hashedPassword,
+//       role,
+//     }
+
+//   })
+//   console.log(data)
+
+//     res.status(201).json({ message: "Register route works", user: user });
+
+// })
 
 
 // router.post('/login', async (req, res)=>{
