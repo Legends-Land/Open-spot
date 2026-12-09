@@ -7,10 +7,21 @@ import { Link, useNavigate } from "react-router-dom";
 function SignUp () {
   const navigate = useNavigate();
   const [values, setValues] = useState({
+    firstName: "",
+    lastName: "",
     email: "",
     password: "",
     role: "GUEST"
   });
+
+  console.log("Signup field check:", {
+  firstName: values.firstName,
+  lastName: values.lastName,
+  email: values.email,
+  passwordPresent:
+    typeof values.password === "string" &&
+    values.password.trim() !== "",
+});
 
   const handleEvent = (e) => {
   setValues({...values, [e.target.name]: e.target.value})
@@ -24,11 +35,14 @@ function SignUp () {
  
       console.log("Register Response:" , response.data);
       console.log("Received from tha backend");
+      
       // navigate('/')
 
 
       //Clears my value one handleSubmit is ran
       setValues({
+        firstName: "",
+        lastName: "",
         username: "",
         email: "",
         password: "",
@@ -45,6 +59,9 @@ function SignUp () {
         console.error("Full Error|:", err.response?.data)
 
       }
+
+
+      
     
     }; //Closing brackets for my function 
     
@@ -53,17 +70,30 @@ function SignUp () {
         <form>
           <h2>Register Page</h2>
           <input
+          name="firstName"
+          placeholder="First Name"
+          type=""
+          onChange={handleEvent}
+          />
+          <input
+          name="lastName"
+          placeholder="Last Name"
+          type=""
+          onChange={handleEvent}
+          />
+          <input
           name="email"
-          placeholder="email"
+          placeholder="E-mail"
           type=""
           onChange={handleEvent}
           />
           <input
           name="password"
-          placeholder="password"
+          placeholder="Password"
           type="password"
           onChange={handleEvent}
           />
+
 
           <button
           onClick={handleSubmit}
