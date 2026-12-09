@@ -3,74 +3,92 @@ import jwt from "jsonwebtoken"
 import prisma from "../prismaClient.js";
 import bcrypt from "bcryptjs";
 import { data } from "react-router-dom";
-import { hasSubscribers } from "node:diagnostics_channel";
+ import { hasSubscribers } from "node:diagnostics_channel";
 
 
 const router = express.Router();
 
 
 
-router.post('/signup', async (req, res) =>{
-  //Destructuring my req body and pulling the values I want. 
-  //?? is a nullish operator  and 
-  const {firstname, lastname, email, password, role} = req.body ?? {};
+router.post("/signup", async (req, res) => {
+  const { firstName, lastName, email, password, role } =
+    req.body ?? {};
 
-  //checking inputs and required fields
-
-  const requiredFields = [firstname, lastname, email, password];
+  const requiredFields = [firstName, lastName, email, password];
 
   if (
-    requiredFields.some (
-      (value) => typeof value !== "string" || value.trim ()===""
+    requiredFields.some(
+      (value) => typeof value !== "string" || value.trim() === ""
     )
   ) {
     return res.status(400).json({
-      message: "First name, Last name and Password are required.",
+      message: "First name, last name, email, and password are required.",
     });
-  } 
+  }
 
-    if (role !== "HOST" && role !== "GUEST"){
-      return res.status(400).json,({
-        message: "Please select a role.",
+  if (role !== "HOST" && role !== "GUEST") {
+    return res.status(400).json({
+      message: "Please select a role.",
+    });
+  }
+
+  try {
+    const hashedPassword = await bcrypt.hash(password, 10);
+
+    const user = await prisma.$transaction(async (database) => {
+      const newUser = await database.user.create({
+        data: {
+          email: email.trim(),
+          password: hashedPassword,
+          role,
+        },
+      });
+
+      if (role === "HOST") {
+        await database.host.create({
+          data: {
+            firstName: firstName.trim(),
+            lastName: lastName.trim(),
+            userId: newUser.id,
+          },
+        })
+      } else {
+        await database.guest.create({
+          data: {
+            firstName: firstName.trim(),
+            lastName: lastName.trim(),
+            userId: newUser.id,
+          },
+        });
+      }
+
+      return newUser;
+    });
+
+    return res.status(201).json({
+      message: "Account created.",
+      user: {
+        id: user.id,
+        email: user.email,
+        role: user.role,
+      },
+    });
+  } catch (err) {
+    console.error("Signup failed:", err);
+
+    if (err.code === "P2002") {
+      return res.status(409).json({
+        message: "An account with these unique details already exists.",
       });
     }
 
-    try {
-      const hasedPassword = await bcrypt.hash(password, 10);
-
-      const user = await prisma.$transaction(async(database)=>{
-        const newUser = await database.user.create ({
-          data: {
-            email: email/trim(),
-            password: hasedPassword,
-            role,
-          }
-        });
-
-        if (role === "HOST") {
-          await database.host.create ({
-            data: {
-              firstName: firstName.trim().
-              lastname: lastname.trim().
-              userId: newUser.id,
-            },
-          });
-        } else {
-          await database.guest.create ({
-            data: {
-              firstName: firstName.trim().
-              lastname: lastname.trim().
-              userId: newUser.id,
-              
-            },
-          });
-        }
-
-        return newUser:
-      }
-    }
-
+    return res.status(500).json({
+      message: "Unable to create account.",
+    });
+  }
 });
+
+
 
 //   const {email, password, role, firstname, lastname} = req.body
   
